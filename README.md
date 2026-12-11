@@ -6,7 +6,7 @@ The planned core includes SDK instrumentation, an immutable event model, a recor
 
 ## Development status
 
-The package foundation and versioned event model are available. Recording, storage, playback, and interface APIs are still in development.
+The package foundation, versioned event model, and framework-neutral run context are available. Storage, playback, instrumentation adapters, and interfaces are still in development.
 
 ## Development setup
 

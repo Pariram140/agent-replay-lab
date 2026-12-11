@@ -18,6 +18,8 @@ class EventType(str, Enum):
 
     RUN_STARTED = "run.started"
     RUN_FINISHED = "run.finished"
+    STEP_STARTED = "step.started"
+    STEP_FINISHED = "step.finished"
     MODEL_REQUEST = "model.request"
     MODEL_RESPONSE = "model.response"
     TOOL_CALL = "tool.call"
