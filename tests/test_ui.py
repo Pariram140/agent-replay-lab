@@ -7,37 +7,11 @@ import pytest
 from agent_replay_lab.cli import main
 from agent_replay_lab.events import EventType
 from agent_replay_lab.session import SQLiteRecordingSession
-from agent_replay_lab.ui import _Server, serve
+from agent_replay_lab.ui import create_server
 
 
 def _start_ui(database: str):
-    server = _Server(("127.0.0.1", 0), __import__("agent_replay_lab.ui", fromlist=["Handler"]).Handler) if False else None
-    # Use serve's handler through an ephemeral server for deterministic HTTP checks.
-    from agent_replay_lab.ui import _runs_page, _run_page
-    from http.server import BaseHTTPRequestHandler
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            from urllib.parse import unquote, urlsplit
-            from agent_replay_lab.storage import SQLiteEventStore
-            with SQLiteEventStore(database) as store:
-                path = urlsplit(self.path).path
-                if path == "/":
-                    status, content = 200, _runs_page(store)
-                elif path.startswith("/runs/"):
-                    status, content = _run_page(store, unquote(path[6:]))
-                else:
-                    status, content = 404, b"not found"
-            self.send_response(status)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-            self.end_headers()
-            self.wfile.write(content)
-        def log_message(self, format, *args):
-            pass
-
-    server = _Server(("127.0.0.1", 0), Handler)
+    server = create_server(database, port=0)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, thread
@@ -64,24 +38,24 @@ def test_local_ui_lists_runs_and_escapes_event_payload(tmp_path):
         thread.join()
 
 
-def test_local_ui_returns_404_for_missing_run(tmp_path):
-    path = tmp_path / "runs.sqlite3"
-    server, thread = _start_ui(str(path))
+def test_local_ui_returns_404_for_missing_run_and_unknown_route(tmp_path):
+    server, thread = _start_ui(str(tmp_path / "runs.sqlite3"))
     try:
-        with pytest.raises(HTTPError) as error:
-            urlopen(f"http://127.0.0.1:{server.server_port}/runs/missing")
-        assert error.value.code == 404
+        for path in ("/runs/missing", "/unknown"):
+            with pytest.raises(HTTPError) as error:
+                urlopen(f"http://127.0.0.1:{server.server_port}{path}")
+            assert error.value.code == 404
     finally:
         server.shutdown()
         server.server_close()
         thread.join()
 
 
-def test_serve_rejects_non_loopback_and_ipv6_addresses(tmp_path):
+def test_server_rejects_non_loopback_and_ipv6_addresses(tmp_path):
     with pytest.raises(ValueError, match="IPv4 loopback"):
-        serve(str(tmp_path / "db.sqlite3"), host="0.0.0.0")
+        create_server(str(tmp_path / "db.sqlite3"), host="0.0.0.0")
     with pytest.raises(ValueError, match="IPv4 loopback"):
-        serve(str(tmp_path / "db.sqlite3"), host="::1")
+        create_server(str(tmp_path / "db.sqlite3"), host="::1")
 
 
 def test_ui_command_rejects_non_loopback_address(tmp_path, capsys):
