@@ -119,3 +119,17 @@ def test_wrapper_records_failure_and_propagates_exception() -> None:
     assert any(event.type is EventType.ERROR and event.payload["message"] == "tool failed" for event in events)
     assert not any(event.type is EventType.TOOL_RESULT for event in events)
     assert events[-1].type is EventType.RUN_FINISHED
+
+
+def test_callable_object_can_be_instrumented() -> None:
+    class FakeTool:
+        def __call__(self, value: int) -> int:
+            return value * 2
+
+    events: list[Event] = []
+    with RunRecorder(events.append) as run:
+        result = instrument_tool_call(run, FakeTool(), tool="callable-object")(4)
+
+    assert result == 8
+    assert any(event.type is EventType.TOOL_CALL for event in events)
+    assert any(event.type is EventType.TOOL_RESULT for event in events)

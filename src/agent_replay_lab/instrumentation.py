@@ -61,12 +61,13 @@ def _instrument(
         return {kind: name, "result": _snapshot(serialized)}
 
     label = f"{kind}:{name}"
+    metadata_target = call if hasattr(call, "__name__") else getattr(call, "__call__", call)
     is_async = inspect.iscoroutinefunction(call) or inspect.iscoroutinefunction(
         getattr(call, "__call__", None)
     )
 
     if is_async:
-        @wraps(call)
+        @wraps(metadata_target)
         async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
             with recorder.step(label):
                 recorder.emit(start_type, request_payload(args, kwargs))
