@@ -14,7 +14,7 @@ python -m pip install -e ".[test]"
 
 ## Validate changes
 
-Run the same checks used by pull request CI:
+After installing the package, inspect a local database with:\n\n\`\`\`shell\nagent-replay-lab --database ./runs.sqlite3 runs\nagent-replay-lab --database ./runs.sqlite3 show RUN_ID\n\`\`\`\n\nRun the same checks used by pull request CI:
 
 ```shell
 python -m pip install build
