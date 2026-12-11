@@ -6,11 +6,11 @@ The planned core includes SDK instrumentation, an immutable event model, a recor
 
 ## Development status
 
-The package foundation, versioned event model, run context, model/tool instrumentation, local SQLite event store, managed recording session, and CLI run inspection are available. Playback and local UI are still in development.
+The package foundation, versioned event model, run context, model/tool instrumentation, local SQLite event store, managed recording session, CLI run inspection, and loopback-only local run UI are available. Playback remains in development.
 
 ## Development setup
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. The [event model guide](docs/event-model.md) documents event serialization, the [instrumentation guide](docs/instrumentation.md) covers model and tool wrappers, the [SQLite store guide](docs/sqlite-store.md) describes local persistence, and the [recording lifecycle guide](docs/recording-lifecycle.md) covers managed start/flush/close behavior, and the [CLI guide](docs/cli.md) covers run listing and inspection.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. Guides cover the [event model](docs/event-model.md), [instrumentation](docs/instrumentation.md), [SQLite store](docs/sqlite-store.md), [recording lifecycle](docs/recording-lifecycle.md), [CLI](docs/cli.md), and [local UI](docs/local-ui.md).
 
 ## License
 
