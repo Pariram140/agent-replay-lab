@@ -56,8 +56,11 @@ def test_fork_can_replace_recorded_failure_and_marks_step_complete(tmp_path):
 def test_fork_rejects_invalid_requests_and_duplicate_run_ids(tmp_path):
     path = tmp_path / "runs.sqlite3"
     with SQLiteRecordingSession(path, run_id="source") as session:
-        with session.step("tool:lookup"):
-            request = session.emit(EventType.TOOL_CALL, {"tool": "lookup", "request": {}})
+        with session.step("tool:pending"):
+            pending = session.emit(EventType.TOOL_CALL, {"tool": "pending", "request": {}})
+        with session.step("tool:complete"):
+            complete = session.emit(EventType.TOOL_CALL, {"tool": "complete", "request": {}})
+            session.emit(EventType.TOOL_RESULT, {"tool": "complete", "result": "old"})
 
     with SQLiteEventStore(path) as store:
         source = Playback.load(store, "source")
@@ -66,8 +69,8 @@ def test_fork_rejects_invalid_requests_and_duplicate_run_ids(tmp_path):
         with pytest.raises(ForkReplayError, match="at least one"):
             fork_run(source, store, substitutions={})
         with pytest.raises(ForkReplayError, match="no recorded outcome"):
-            fork_run(source, store, substitutions={request.event_id: 2})
-        fork_run(source, store, substitutions={request.event_id: 3}, fork_run_id="fork")
+            fork_run(source, store, substitutions={pending.event_id: 2})
+        fork_run(source, store, substitutions={complete.event_id: 3}, fork_run_id="fork")
         with pytest.raises(EventStoreError, match="already exists"):
-            fork_run(source, store, substitutions={request.event_id: 4}, fork_run_id="fork")
+            fork_run(source, store, substitutions={complete.event_id: 4}, fork_run_id="fork")
         assert store.get_run("source") is not None
