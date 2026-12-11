@@ -6,11 +6,11 @@ The planned core includes SDK instrumentation, an immutable event model, a recor
 
 ## Development status
 
-The package foundation, versioned event model, run context, model/tool instrumentation, local SQLite event store, managed recording with pre-persistence redaction, CLI run inspection, comparison, export and per-run deletion, loopback-only local UI with run comparison, read-only event playback, and persisted fork replay are available. Resource safeguards and final release documentation remain in development.
+The package foundation, versioned event model, run context, model/tool instrumentation, local SQLite event store with payload limits and integrity checks, managed recording with pre-persistence redaction, CLI run inspection, comparison, export, deletion and integrity checking, loopback-only local UI with run comparison, read-only event playback, and persisted fork replay are available.
 
 ## Development setup
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. Guides cover the [event model](docs/event-model.md), [instrumentation](docs/instrumentation.md), [SQLite store](docs/sqlite-store.md), [recording lifecycle](docs/recording-lifecycle.md), [CLI](docs/cli.md), [local UI](docs/local-ui.md), [playback](docs/playback.md), [fork replay](docs/fork-replay.md), [run diffing](docs/run-diffing.md), [redaction](docs/redaction.md), and [local data management](docs/data-management.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. Guides cover the [event model](docs/event-model.md), [instrumentation](docs/instrumentation.md), [SQLite store](docs/sqlite-store.md), [recording lifecycle](docs/recording-lifecycle.md), [CLI](docs/cli.md), [local UI](docs/local-ui.md), [playback](docs/playback.md), [fork replay](docs/fork-replay.md), [run diffing](docs/run-diffing.md), [redaction](docs/redaction.md), [local data management](docs/data-management.md), and [storage safeguards](docs/storage-safeguards.md).
 
 ## License
 

@@ -22,6 +22,10 @@ class UnsupportedStoreSchemaVersion(EventStoreError):
     """Raised when a database was created by a newer store version."""
 
 
+class EventTooLargeError(EventStoreError):
+    """Raised when an event payload exceeds the configured byte limit."""
+
+
 @dataclass(frozen=True, slots=True)
 class RunSummary:
     run_id: str
@@ -34,7 +38,12 @@ class RunSummary:
 class SQLiteEventStore:
     """Persist immutable event records in a local SQLite database."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, *, max_event_bytes: int | None = 1_048_576) -> None:
+        if max_event_bytes is not None and (
+            isinstance(max_event_bytes, bool) or not isinstance(max_event_bytes, int) or max_event_bytes < 1
+        ):
+            raise ValueError("max_event_bytes must be a positive integer or None")
+        self.max_event_bytes = max_event_bytes
         raw_path = str(path)
         if not raw_path:
             raise ValueError("database path must not be empty")
@@ -96,6 +105,13 @@ class SQLiteEventStore:
         batch = tuple(events)
         if any(not isinstance(event, Event) for event in batch):
             raise TypeError("all stored values must be Event instances")
+        if self.max_event_bytes is not None:
+            for event in batch:
+                payload_size = len(event.payload_json.encode("utf-8"))
+                if payload_size > self.max_event_bytes:
+                    raise EventTooLargeError(
+                        f"event payload is {payload_size} bytes; configured limit is {self.max_event_bytes} bytes"
+                    )
         with self._lock:
             self._ensure_open()
             try:
@@ -261,6 +277,23 @@ class SQLiteEventStore:
     def _ensure_open(self) -> None:
         if self._closed:
             raise EventStoreError("event store is closed")
+
+    def check_integrity(self) -> None:
+        """Raise an actionable error if SQLite or event foreign keys fail checks."""
+        with self._lock:
+            self._ensure_open()
+            try:
+                results = [row[0] for row in self._connection.execute("PRAGMA quick_check").fetchall()]
+                if results != ["ok"]:
+                    raise EventStoreError("SQLite integrity check failed: " + "; ".join(results))
+                foreign_key_errors = self._connection.execute("PRAGMA foreign_key_check").fetchall()
+                if foreign_key_errors:
+                    first = foreign_key_errors[0]
+                    raise EventStoreError(
+                        f"SQLite foreign-key check failed in table {first[0]!r} at row {first[1]!r}"
+                    )
+            except sqlite3.Error as exc:
+                raise EventStoreError(f"SQLite integrity check failed: {exc}") from exc
 
     def flush(self) -> None:
         """Commit pending SQLite work; appends are committed transactionally."""
