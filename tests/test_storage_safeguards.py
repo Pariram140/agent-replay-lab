@@ -16,12 +16,16 @@ def test_event_size_limit_rejects_payload_before_persistence(tmp_path):
     path = tmp_path / "runs.sqlite3"
     with SQLiteEventStore(path, max_event_bytes=64) as store:
         from agent_replay_lab.recorder import RunRecorder
-        recorder = RunRecorder(store.append, run_id="bounded")
-        recorder.__enter__()
         with pytest.raises(EventTooLargeError, match="configured limit is 64"):
-            recorder.emit(EventType.TOOL_CALL, {"input": "x" * 200})
-        assert len(store.get_events("bounded")) == 1
-        recorder.__exit__(None, None, None)
+            with RunRecorder(store.append, run_id="bounded") as recorder:
+                recorder.emit(EventType.TOOL_CALL, {"input": "x" * 200})
+        events = store.get_events("bounded")
+        assert [event.type for event in events] == [
+            EventType.RUN_STARTED,
+            EventType.ERROR,
+            EventType.RUN_FINISHED,
+        ]
+        assert store.get_run("bounded").status == "failed"
 
 
 def test_recording_session_accepts_custom_event_size_limit(tmp_path):
