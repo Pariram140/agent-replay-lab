@@ -28,6 +28,12 @@ def build_parser() -> argparse.ArgumentParser:
     diff_parser = commands.add_parser("diff", help="compare two recorded runs")
     diff_parser.add_argument("left_run_id", help="baseline run ID")
     diff_parser.add_argument("right_run_id", help="run to compare against the baseline")
+    export_parser = commands.add_parser("export", help="export one run as newline-delimited JSON")
+    export_parser.add_argument("run_id", help="run identifier")
+    export_parser.add_argument("output", type=Path, help="new export file path")
+    delete_parser = commands.add_parser("delete", help="delete one run and its events")
+    delete_parser.add_argument("run_id", help="run identifier")
+    delete_parser.add_argument("--yes", action="store_true", help="confirm deletion without prompting")
     ui_parser = commands.add_parser("ui", help="browse runs in a local web browser")
     ui_parser.add_argument("--host", default="127.0.0.1", help="IPv4 loopback address (default: 127.0.0.1)")
     ui_parser.add_argument("--port", type=int, default=8765, help="local web server port (default: 8765)")
@@ -108,7 +114,27 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return _show_run(store, args.run_id)
             if args.command == "diff":
                 return _diff_runs(store, args.left_run_id, args.right_run_id)
-    except (EventStoreError, sqlite3.Error, OSError, KeyError) as exc:
-        print(f"Could not read event store {args.database}: {exc}", file=sys.stderr)
+            if args.command == "export":
+                from agent_replay_lab.data import export_run
+                destination = export_run(store, args.run_id, args.output)
+                print(f"Exported run {args.run_id} to {destination}")
+                return 0
+            if args.command == "delete":
+                if not args.yes:
+                    try:
+                        answer = input(f"Delete run {args.run_id} and all its events? [y/N] ")
+                    except EOFError:
+                        print("Use --yes to confirm deletion in a non-interactive shell.", file=sys.stderr)
+                        return 2
+                    if answer.casefold() not in {"y", "yes"}:
+                        print("Deletion cancelled.")
+                        return 0
+                if not store.delete_run(args.run_id):
+                    print(f"Run not found: {args.run_id}", file=sys.stderr)
+                    return 1
+                print(f"Deleted run {args.run_id}")
+                return 0
+    except (EventStoreError, sqlite3.Error, OSError, KeyError, ValueError) as exc:
+        print(f"Could not process event store {args.database}: {exc}", file=sys.stderr)
         return 2
     return 2

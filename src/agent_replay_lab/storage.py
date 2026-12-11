@@ -232,6 +232,24 @@ class SQLiteEventStore:
             )
 
     @staticmethod
+    def delete_run(self, run_id: str) -> bool:
+        """Delete one run and its events transactionally; return false if absent."""
+        with self._lock:
+            self._ensure_open()
+            try:
+                with self._connection:
+                    exists = self._connection.execute(
+                        "SELECT 1 FROM runs WHERE run_id = ?", (run_id,)
+                    ).fetchone()
+                    if exists is None:
+                        return False
+                    self._connection.execute("DELETE FROM events WHERE run_id = ?", (run_id,))
+                    self._connection.execute("DELETE FROM runs WHERE run_id = ?", (run_id,))
+                return True
+            except sqlite3.Error as exc:
+                raise EventStoreError(f"SQLite run delete failed: {exc}") from exc
+
+    @staticmethod
     def _to_summary(row: sqlite3.Row) -> RunSummary:
         return RunSummary(
             run_id=row["run_id"],
