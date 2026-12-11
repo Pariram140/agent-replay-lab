@@ -40,9 +40,9 @@ class SQLiteEventStore:
 
     def __init__(self, path: str | Path, *, max_event_bytes: int | None = 1_048_576) -> None:
         if max_event_bytes is not None and (
-            isinstance(max_event_bytes, bool) or not isinstance(max_event_bytes, int) or max_event_bytes < 1
+            isinstance(max_event_bytes, bool) or not isinstance(max_event_bytes, int) or max_event_bytes < 128
         ):
-            raise ValueError("max_event_bytes must be a positive integer or None")
+            raise ValueError("max_event_bytes must be at least 128 bytes or None")
         self.max_event_bytes = max_event_bytes
         raw_path = str(path)
         if not raw_path:
