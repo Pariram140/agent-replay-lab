@@ -6,11 +6,11 @@ The planned core includes SDK instrumentation, an immutable event model, a recor
 
 ## Development status
 
-The package foundation, versioned event model, run context, and provider-neutral model/tool instrumentation wrappers are available. Storage, playback, and interfaces are still in development.
+The package foundation, versioned event model, run context, model/tool instrumentation, and local SQLite event store are available. Playback and interfaces are still in development.
 
 ## Development setup
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. The [event model guide](docs/event-model.md) documents event serialization, and the [instrumentation guide](docs/instrumentation.md) covers model and tool wrappers.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. The [event model guide](docs/event-model.md) documents event serialization, the [instrumentation guide](docs/instrumentation.md) covers model and tool wrappers, and the [SQLite store guide](docs/sqlite-store.md) describes local persistence.
 
 ## License
 
