@@ -2,15 +2,15 @@
 
 Agent Replay Lab is a Python-first, open-source, local-first toolkit for recording, inspecting, and replaying AI agent executions.
 
-The project is built through small, reviewable pull requests. The planned core includes SDK instrumentation, an immutable event model, a recorder, a SQLite event store, a CLI and basic local UI, playback and controlled fork replay, execution diffing, and redaction and security controls.
+The planned core includes SDK instrumentation, an immutable event model, a recorder, a SQLite event store, a CLI and basic local UI, playback and controlled fork replay, execution diffing, and redaction and security controls.
 
 ## Development status
 
-The initial package and pull request CI foundation are in progress. No runtime recording or replay APIs are available yet.
+The package foundation and versioned event model are available. Recording, storage, playback, and interface APIs are still in development.
 
 ## Development setup
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the local setup and validation steps.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. The [event model guide](docs/event-model.md) documents the current event schema.
 
 ## License
 
