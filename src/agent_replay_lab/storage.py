@@ -231,7 +231,6 @@ class SQLiteEventStore:
                 for row in rows
             )
 
-    @staticmethod
     def delete_run(self, run_id: str) -> bool:
         """Delete one run and its events transactionally; return false if absent."""
         with self._lock:
