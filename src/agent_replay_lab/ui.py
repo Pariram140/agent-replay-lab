@@ -6,7 +6,7 @@ from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 import json
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from agent_replay_lab.storage import SQLiteEventStore
 
@@ -39,6 +39,10 @@ def _runs_page(store: SQLiteEventStore) -> bytes:
             "<h1>Agent Replay Lab</h1><p>Recorded runs on this machine.</p>"
             "<table><thead><tr><th>Run ID</th><th>Status</th><th>Events</th>"
             f"<th>Started</th></tr></thead><tbody>{rows}</tbody></table>"
+            "<h2>Compare runs</h2><form action=\"/diff\">"
+            "<label>Baseline run <input name=\"left\" required></label> "
+            "<label>Compared run <input name=\"right\" required></label> "
+            "<button type=\"submit\">Compare</button></form>"
         )
     return _page("Agent Replay Lab — Runs", body)
 
@@ -80,10 +84,40 @@ def create_server(database_path: str, host: str = "127.0.0.1", port: int = 8765)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            path = urlsplit(self.path).path
+            parsed = urlsplit(self.path)
+            path = parsed.path
             if path == "/":
                 with SQLiteEventStore(database_path) as store:
                     status, content = 200, _runs_page(store)
+            elif path == "/diff":
+                params = parse_qs(parsed.query)
+                left_id = params.get("left", [""])[0]
+                right_id = params.get("right", [""])[0]
+                from agent_replay_lab.diffing import compare_runs
+                with SQLiteEventStore(database_path) as store:
+                    try:
+                        diff = compare_runs(store, left_id, right_id)
+                    except KeyError:
+                        status, content = 404, _page("Run not found", "<h1>Run not found</h1>")
+                    else:
+                        if diff.identical:
+                            detail = "<p>No differences found.</p>"
+                        else:
+                            first = diff.first_divergence
+                            left_seq = str(first.left.sequence) if first and first.left else "—"
+                            right_seq = str(first.right.sequence) if first and first.right else "—"
+                            detail = "<p><strong>First divergence:</strong> baseline event " + escape(left_seq) + ", compared event " + escape(right_seq) + "</p>"
+                            detail += "".join(
+                                "<section><h2>" + escape(entry.kind.value) + "</h2><p>Baseline: "
+                                + escape(f"{entry.left.sequence} {entry.left.type.value}" if entry.left else "—")
+                                + " · Compared: " + escape(f"{entry.right.sequence} {entry.right.type.value}" if entry.right else "—")
+                                + "</p><pre>" + escape(json.dumps({
+                                    "baseline": entry.left.payload if entry.left else None,
+                                    "compared": entry.right.payload if entry.right else None,
+                                }, sort_keys=True, ensure_ascii=False, indent=2)) + "</pre></section>"
+                                for entry in diff.entries
+                            )
+                        status, content = 200, _page("Run comparison", "<p><a href=\"/\">← All runs</a></p><h1>Run comparison</h1>" + detail)
             elif path.startswith("/runs/"):
                 run_id = unquote(path[len("/runs/"):])
                 if not run_id or "/" in run_id or "\\" in run_id:

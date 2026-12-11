@@ -14,10 +14,7 @@ from agent_replay_lab.storage import EventStoreError, SQLiteEventStore
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="agent-replay-lab",
-        description="Inspect locally recorded AI agent runs.",
-    )
+    parser = argparse.ArgumentParser(prog="agent-replay-lab", description="Inspect locally recorded AI agent runs.")
     parser.add_argument(
         "--database",
         type=Path,
@@ -25,10 +22,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="SQLite event store path (default: AGENT_REPLAY_LAB_DB or ./agent-replay-lab.sqlite3)",
     )
     commands = parser.add_subparsers(dest="command")
-
     commands.add_parser("runs", help="list recorded runs")
     show_parser = commands.add_parser("show", help="show run metadata and event timeline")
     show_parser.add_argument("run_id", help="run identifier")
+    diff_parser = commands.add_parser("diff", help="compare two recorded runs")
+    diff_parser.add_argument("left_run_id", help="baseline run ID")
+    diff_parser.add_argument("right_run_id", help="run to compare against the baseline")
     ui_parser = commands.add_parser("ui", help="browse runs in a local web browser")
     ui_parser.add_argument("--host", default="127.0.0.1", help="IPv4 loopback address (default: 127.0.0.1)")
     ui_parser.add_argument("--port", type=int, default=8765, help="local web server port (default: 8765)")
@@ -65,6 +64,28 @@ def _show_run(store: SQLiteEventStore, run_id: str) -> int:
     return 0
 
 
+def _diff_runs(store: SQLiteEventStore, left_id: str, right_id: str) -> int:
+    from agent_replay_lab.diffing import compare_runs
+
+    diff = compare_runs(store, left_id, right_id)
+    if diff.identical:
+        print("No differences found.")
+        return 0
+    first = diff.first_divergence
+    assert first is not None
+    left_seq = first.left.sequence if first.left else "—"
+    right_seq = first.right.sequence if first.right else "—"
+    print(f"First divergence: baseline event {left_seq}, compared event {right_seq}")
+    for entry in diff.entries:
+        left = f"{entry.left.sequence} {entry.left.type.value}" if entry.left else "—"
+        right = f"{entry.right.sequence} {entry.right.type.value}" if entry.right else "—"
+        print(f"{entry.kind.value:10} baseline [{left}] -> compared [{right}]")
+        if entry.left and entry.right:
+            print("  baseline:  " + json.dumps(entry.left.payload, sort_keys=True, ensure_ascii=False))
+            print("  compared:  " + json.dumps(entry.right.payload, sort_keys=True, ensure_ascii=False))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -85,7 +106,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return _list_runs(store)
             if args.command == "show":
                 return _show_run(store, args.run_id)
-    except (EventStoreError, sqlite3.Error, OSError) as exc:
+            if args.command == "diff":
+                return _diff_runs(store, args.left_run_id, args.right_run_id)
+    except (EventStoreError, sqlite3.Error, OSError, KeyError) as exc:
         print(f"Could not read event store {args.database}: {exc}", file=sys.stderr)
         return 2
     return 2
