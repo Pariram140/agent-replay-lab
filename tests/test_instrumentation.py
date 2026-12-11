@@ -100,7 +100,7 @@ def test_non_json_result_is_safely_summarized() -> None:
 
     response = next(event for event in events if event.type is EventType.MODEL_RESPONSE)
     assert response.payload["result"] == {
-        "unserializable_type": f"{ProviderResponse.__module__}.ProviderResponse"
+        "unserializable_type": f"{ProviderResponse.__module__}.{ProviderResponse.__qualname__}"
     }
 
 
