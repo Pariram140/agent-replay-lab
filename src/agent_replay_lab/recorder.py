@@ -121,8 +121,8 @@ class RunRecorder:
             payload=payload,
             parent_event_id=parent_event_id,
         )
-        self._sequence += 1
         self._sink(event)
+        self._sequence += 1
         return event
 
     def _require_active(self) -> None:
