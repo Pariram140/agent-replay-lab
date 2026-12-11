@@ -4,20 +4,31 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from contextlib import AbstractContextManager
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 from agent_replay_lab.events import Event, EventType
 from agent_replay_lab.recorder import RunRecorder
+from agent_replay_lab.redaction import Redactor
 from agent_replay_lab.storage import SQLiteEventStore
 
 
 class SQLiteRecordingSession(AbstractContextManager["SQLiteRecordingSession"]):
-    """Start a run on entry and flush/close its store on exit."""
+    """Start a run and optionally redact event payloads before SQLite writes."""
 
-    def __init__(self, database_path: str | Path, *, run_id: str | None = None) -> None:
+    def __init__(
+        self,
+        database_path: str | Path,
+        *,
+        run_id: str | None = None,
+        redactor: Redactor | None = None,
+    ) -> None:
+        if redactor is not None and not isinstance(redactor, Redactor):
+            raise TypeError("redactor must be a Redactor")
         self.store = SQLiteEventStore(database_path)
-        self.recorder = RunRecorder(self.store.append, run_id=run_id)
+        self.redactor = redactor
+        sink = self.store.append if redactor is None else lambda event: self.store.append(redactor.redact_event(event))
+        self.recorder = RunRecorder(sink, run_id=run_id)
         self._state = "new"
 
     @property

@@ -10,6 +10,7 @@ from agent_replay_lab.playback import (
     RecordedCallError,
 )
 from agent_replay_lab.recorder import RunRecorder
+from agent_replay_lab.redaction import Redactor
 from agent_replay_lab.storage import RunSummary, SQLiteEventStore
 from agent_replay_lab.session import SQLiteRecordingSession
 
@@ -24,6 +25,7 @@ __all__ = [
     "Playback",
     "RecordedCall",
     "RecordedCallError",
+    "Redactor",
     "RunRecorder",
     "RunSummary",
     "SQLiteEventStore",
