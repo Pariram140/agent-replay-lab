@@ -14,11 +14,11 @@ from agent_replay_lab.storage import (
 
 def test_event_size_limit_rejects_payload_before_persistence(tmp_path):
     path = tmp_path / "runs.sqlite3"
-    with SQLiteEventStore(path, max_event_bytes=64) as store:
+    with SQLiteEventStore(path, max_event_bytes=128) as store:
         from agent_replay_lab.recorder import RunRecorder
-        with pytest.raises(EventTooLargeError, match="configured limit is 64"):
+        with pytest.raises(EventTooLargeError, match="configured limit is 128"):
             with RunRecorder(store.append, run_id="bounded") as recorder:
-                recorder.emit(EventType.TOOL_CALL, {"input": "x" * 200})
+                recorder.emit(EventType.TOOL_CALL, {"input": "x" * 1000})
         events = store.get_events("bounded")
         assert [event.type for event in events] == [
             EventType.RUN_STARTED,
@@ -31,8 +31,8 @@ def test_event_size_limit_rejects_payload_before_persistence(tmp_path):
 def test_recording_session_accepts_custom_event_size_limit(tmp_path):
     path = tmp_path / "runs.sqlite3"
     with pytest.raises(EventTooLargeError):
-        with SQLiteRecordingSession(path, max_event_bytes=64) as session:
-            session.emit(EventType.TOOL_CALL, {"input": "x" * 200})
+        with SQLiteRecordingSession(path, max_event_bytes=128) as session:
+            session.emit(EventType.TOOL_CALL, {"input": "x" * 1000})
     with SQLiteEventStore(path) as store:
         assert store.get_run(session.run_id).status == "failed"
 
@@ -68,7 +68,7 @@ def test_incompatible_store_schema_has_clear_diagnostic(tmp_path):
 
 
 def test_size_limit_configuration_is_validated():
-    with pytest.raises(ValueError, match="positive integer"):
+    with pytest.raises(ValueError, match="at least 128"):
         SQLiteEventStore(":memory:", max_event_bytes=0)
     with SQLiteEventStore(":memory:", max_event_bytes=None) as store:
         assert store.max_event_bytes is None

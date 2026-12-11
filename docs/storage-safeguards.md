@@ -1,6 +1,6 @@
 # Storage limits and recovery checks
 
-Each SQLite event store limits an event's serialized payload to 1 MiB by default. Set `max_event_bytes` on `SQLiteEventStore` or `SQLiteRecordingSession` to a different positive byte count. Pass `None` only when the application intentionally needs an unlimited payload size. Oversized appends raise `EventTooLargeError`; batched appends are validated before their transaction begins.
+Each SQLite event store limits an event's serialized payload to 1 MiB by default. Set `max_event_bytes` on `SQLiteEventStore` or `SQLiteRecordingSession` to a value of at least 128 bytes. The minimum leaves room for lifecycle and failure events. Pass `None` only when the application intentionally needs an unlimited payload size. Oversized appends raise `EventTooLargeError`; batched appends are validated before their transaction begins.
 
 Check a database with:
 
