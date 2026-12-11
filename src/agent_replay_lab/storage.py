@@ -245,6 +245,15 @@ class SQLiteEventStore:
         if self._closed:
             raise EventStoreError("event store is closed")
 
+    def flush(self) -> None:
+        """Commit pending SQLite work; appends are committed transactionally."""
+        with self._lock:
+            self._ensure_open()
+            try:
+                self._connection.commit()
+            except sqlite3.Error as exc:
+                raise EventStoreError(f"SQLite flush failed: {exc}") from exc
+
     def close(self) -> None:
         with self._lock:
             if not self._closed:
