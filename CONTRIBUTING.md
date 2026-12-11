@@ -14,7 +14,7 @@ python -m pip install -e ".[test]"
 
 ## Validate changes
 
-Run the same build and test checks used by pull request CI:
+Run the same build, artifact-install, and test checks used by pull request CI:
 
 ```shell
 python -m pip install build
@@ -22,4 +22,4 @@ python -m build
 python -m pytest
 ```
 
-GitHub Actions runs the package build and test suite on Python 3.11, 3.12, 3.13, and 3.14 for every pull request and push to `main`. Keep changes focused and include tests for new behavior.
+GitHub Actions runs the package build, installs the wheel and source archive in clean virtual environments, checks the installed CLI entry point, and runs the tests on Python 3.11, 3.12, 3.13, and 3.14. Keep changes focused and include tests for new behavior.
