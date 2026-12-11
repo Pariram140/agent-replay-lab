@@ -23,6 +23,9 @@ classifiers = [
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
 
+[project.scripts]
+agent-replay-lab = "agent_replay_lab.cli:main"
+
 [tool.setuptools]
 package-dir = { "" = "src" }
 
