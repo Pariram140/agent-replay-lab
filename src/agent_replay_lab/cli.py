@@ -23,6 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("runs", help="list recorded runs")
+    commands.add_parser("check", help="check SQLite store integrity")
     show_parser = commands.add_parser("show", help="show run metadata and event timeline")
     show_parser.add_argument("run_id", help="run identifier")
     diff_parser = commands.add_parser("diff", help="compare two recorded runs")
@@ -110,6 +111,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         with SQLiteEventStore(args.database) as store:
             if args.command == "runs":
                 return _list_runs(store)
+            if args.command == "check":
+                store.check_integrity()
+                print("Store integrity: ok")
+                return 0
             if args.command == "show":
                 return _show_run(store, args.run_id)
             if args.command == "diff":

@@ -22,10 +22,11 @@ class SQLiteRecordingSession(AbstractContextManager["SQLiteRecordingSession"]):
         *,
         run_id: str | None = None,
         redactor: Redactor | None = None,
+        max_event_bytes: int | None = 1_048_576,
     ) -> None:
         if redactor is not None and not isinstance(redactor, Redactor):
             raise TypeError("redactor must be a Redactor")
-        self.store = SQLiteEventStore(database_path)
+        self.store = SQLiteEventStore(database_path, max_event_bytes=max_event_bytes)
         self.redactor = redactor
         sink = self.store.append if redactor is None else lambda event: self.store.append(redactor.redact_event(event))
         self.recorder = RunRecorder(sink, run_id=run_id)
