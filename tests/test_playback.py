@@ -52,9 +52,9 @@ def test_playback_preserves_failure_and_does_not_call_external_code(tmp_path):
         nonlocal invoked
         invoked = True
 
-    with SQLiteRecordingSession(path, run_id="failed-run") as session:
-        with pytest.raises(RuntimeError):
-            with session.step("tool:broken") as _:
+    with pytest.raises(RuntimeError, match="recorded failure"):
+        with SQLiteRecordingSession(path, run_id="failed-run") as session:
+            with session.step("tool:broken"):
                 session.emit(EventType.TOOL_CALL, {"tool": "broken", "request": {}})
                 raise RuntimeError("recorded failure")
 
@@ -74,7 +74,6 @@ def test_playback_preserves_failure_and_does_not_call_external_code(tmp_path):
 def test_playback_reports_incomplete_call_and_missing_run(tmp_path):
     request = _event("run", 0, EventType.TOOL_CALL, {"tool": "pending", "request": {}})
     run = type("Summary", (), {"run_id": "run"})()
-    # A lightweight summary is sufficient for direct event reconstruction.
     playback = Playback(run, [request])
     with pytest.raises(IncompleteReplayError):
         _ = playback.calls()[0].result
