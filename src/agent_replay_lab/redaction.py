@@ -42,7 +42,9 @@ class Redactor:
         if any(not isinstance(field, str) or not field.strip() for field in field_names):
             raise ValueError("fields must contain non-empty strings")
         self._secrets = tuple(sorted(set(secret_values), key=len, reverse=True))
-        self._fields = frozenset(self._normalize_key(field) for field in field_names)
+        self._fields = frozenset(
+            self._normalize_key(field) for field in DEFAULT_SENSITIVE_FIELDS | set(field_names)
+        )
         self.replacement = replacement
 
     @staticmethod
