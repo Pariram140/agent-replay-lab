@@ -37,5 +37,13 @@ jobs:
           python -m pip install build
       - name: Build source and wheel distributions
         run: python -m build
+      - name: Smoke test built wheel and source distribution
+        run: |
+          python -m venv "$RUNNER_TEMP/agent-replay-wheel"
+          "$RUNNER_TEMP/agent-replay-wheel/bin/python" -m pip install --no-deps dist/*.whl
+          "$RUNNER_TEMP/agent-replay-wheel/bin/agent-replay-lab" --help
+          python -m venv "$RUNNER_TEMP/agent-replay-sdist"
+          "$RUNNER_TEMP/agent-replay-sdist/bin/python" -m pip install --no-deps dist/*.tar.gz
+          "$RUNNER_TEMP/agent-replay-sdist/bin/agent-replay-lab" --help
       - name: Run tests
         run: python -m pytest

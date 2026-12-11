@@ -26,6 +26,10 @@ test = ["pytest>=8.0"]
 [project.scripts]
 agent-replay-lab = "agent_replay_lab.cli:main"
 
+[project.urls]
+Repository = "https://github.com/Pariram140/agent-replay-lab"
+Issues = "https://github.com/Pariram140/agent-replay-lab/issues"
+
 [tool.setuptools]
 package-dir = { "" = "src" }
 

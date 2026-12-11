@@ -57,11 +57,15 @@ The current instrumentation API wraps synchronous and asynchronous Python callab
 
 Available features include a versioned immutable event model, run and step recording, SQLite persistence, CLI and local UI, read-only playback, persisted fork replay with output substitution, run diffing, pre-persistence redaction, export and per-run deletion, and configurable payload limits with store checks.
 
-See [documentation](docs/README.md) for the event model, APIs, workflows, and known limitations.
+See [docs/README.md](docs/README.md) for the event model, APIs, workflows, and known limitations.
 
 ## Development and CI
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and contribution guidance. Pull requests build and test on Python 3.11, 3.12, 3.13, and 3.14.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and contribution guidance. Pull requests build and test on Python 3.11, 3.12, 3.13, and 3.14. CI also installs the built wheel and source distribution in fresh environments and checks the installed CLI entry point.
+
+## Releases
+
+See [docs/releasing.md](docs/releasing.md) for the versioned release checklist. The license has not yet been selected, so publishing is not yet ready.
 
 ## License
 
