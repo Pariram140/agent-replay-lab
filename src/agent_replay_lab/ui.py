@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from html import escape
-import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
+import json
 from urllib.parse import unquote, urlsplit
 
 from agent_replay_lab.storage import SQLiteEventStore
@@ -29,16 +29,9 @@ def _runs_page(store: SQLiteEventStore) -> bytes:
         body = "<h1>Agent Replay Lab</h1><p class=\"muted\">No recorded runs found.</p>"
     else:
         rows = "".join(
-            "<tr><td><a href=\"/runs/"
-            + escape(run.run_id, quote=True)
-            + "\">"
-            + escape(run.run_id)
-            + "</a></td><td>"
-            + escape(run.status)
-            + "</td><td>"
-            + str(run.event_count)
-            + "</td><td>"
-            + escape(run.started_at)
+            "<tr><td><a href=\"/runs/" + escape(run.run_id, quote=True) + "\">"
+            + escape(run.run_id) + "</a></td><td>" + escape(run.status)
+            + "</td><td>" + str(run.event_count) + "</td><td>" + escape(run.started_at)
             + "</td></tr>"
             for run in runs
         )
@@ -54,29 +47,19 @@ def _run_page(store: SQLiteEventStore, run_id: str) -> tuple[int, bytes]:
     run = store.get_run(run_id)
     if run is None:
         return 404, _page("Run not found", "<h1>Run not found</h1><p><a href=\"/\">Back to runs</a></p>")
-    events = store.get_events(run_id)
-    rows = "".join(
-        "<section><h2>"
-        + escape(f"{event.sequence:04d} · {event.type.value}")
-        + "</h2><p class=\"muted\">"
-        + escape(event.occurred_at)
+    sections = "".join(
+        "<section><h2>" + escape(f"{event.sequence:04d} · {event.type.value}")
+        + "</h2><p class=\"muted\">" + escape(event.occurred_at)
         + ((" · parent " + escape(event.parent_event_id)) if event.parent_event_id else "")
-        + "</p><pre>"
-        + escape(json.dumps(event.payload, sort_keys=True, ensure_ascii=False, indent=2))
+        + "</p><pre>" + escape(json.dumps(event.payload, sort_keys=True, ensure_ascii=False, indent=2))
         + "</pre></section>"
-        for event in events
+        for event in store.get_events(run_id)
     )
     body = (
-        "<p><a href=\"/\">← All runs</a></p><h1>Run "
-        + escape(run.run_id)
-        + "</h1><p>Status: "
-        + escape(run.status)
-        + " · Events: "
-        + str(run.event_count)
-        + " · Started: "
-        + escape(run.started_at)
-        + "</p>"
-        + (rows or "<p>No events found.</p>")
+        "<p><a href=\"/\">← All runs</a></p><h1>Run " + escape(run.run_id)
+        + "</h1><p>Status: " + escape(run.status) + " · Events: " + str(run.event_count)
+        + " · Started: " + escape(run.started_at) + "</p>"
+        + (sections or "<p>No events found.</p>")
     )
     return 200, _page(f"Run {run.run_id}", body)
 
@@ -86,8 +69,8 @@ class _Server(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
-def serve(database_path: str, host: str = "127.0.0.1", port: int = 8765) -> None:
-    """Serve the run browser on an IPv4 loopback address only."""
+def create_server(database_path: str, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
+    """Create the browser server after validating its local-only bind address."""
     try:
         address = ip_address(host)
     except ValueError as exc:
@@ -121,7 +104,12 @@ def serve(database_path: str, host: str = "127.0.0.1", port: int = 8765) -> None
         def log_message(self, format: str, *args: object) -> None:
             return
 
-    server = _Server((host, port), Handler)
+    return _Server((host, port), Handler)
+
+
+def serve(database_path: str, host: str = "127.0.0.1", port: int = 8765) -> None:
+    """Serve the run browser on an IPv4 loopback address only."""
+    server = create_server(database_path, host, port)
     print(f"Agent Replay Lab UI: http://{host}:{server.server_port}/ (Ctrl+C to stop)")
     try:
         server.serve_forever()
